@@ -269,12 +269,12 @@ theorem net_isPhylogenetic : net.IsPhylogenetic :=
 theorem net_isBinary : net.IsBinary := by
   refine ⟨?_, fun w hw hout => ?_⟩
   · unfold DirectedMultigraph.outdegree
-    rw [ncard_setOf_eq_card_filter (fun e => net.graph.source e = net.root)]
+    rw [Set.ncard_setOf_eq_card_filter (fun e => net.graph.source e = net.root)]
     decide
   · unfold DirectedMultigraph.outdegree at hout
     unfold DirectedMultigraph.indegree DirectedMultigraph.outdegree
-    rw [ncard_setOf_eq_card_filter (fun e => net.graph.source e = w)] at hout
-    rw [ncard_setOf_eq_card_filter (fun e => net.graph.target e = w), ncard_setOf_eq_card_filter (fun e => net.graph.source e = w)]
+    rw [Set.ncard_setOf_eq_card_filter (fun e => net.graph.source e = w)] at hout
+    rw [Set.ncard_setOf_eq_card_filter (fun e => net.graph.target e = w), Set.ncard_setOf_eq_card_filter (fun e => net.graph.source e = w)]
     revert w
     decide
 
@@ -320,7 +320,7 @@ theorem displays_of_uh {c : net.ParentChoice} (huh : (7 : Fin 11) ∉ net.delete
     · exact mem_displayedCluster.2 (Relation.ReflTransGen.head ⟨7, huh, rfl, rfl⟩
         (Relation.ReflTransGen.single ⟨10, h₁₀, rfl, rfl⟩))
   · have hr : lf y ∈ desc 6 := tables.reaches_iff.1 (mem_displayedCluster.1 hy).reaches
-    rw [taxa_quartetTree] at hyt
+    rw [quartetTree_taxa] at hyt
     simp only [mem_insert, mem_singleton] at hyt hyP
     clear hy
     rcases hx with rfl | rfl <;> revert y <;> decide
@@ -341,7 +341,7 @@ theorem displays_of_vh {c : net.ParentChoice} (hvh : (9 : Fin 11) ∉ net.delete
     · exact mem_displayedCluster.2 (Relation.ReflTransGen.head ⟨9, hvh, rfl, rfl⟩
         (Relation.ReflTransGen.single ⟨10, h₁₀, rfl, rfl⟩))
   · have hr : lf y ∈ desc 7 := tables.reaches_iff.1 (mem_displayedCluster.1 hy).reaches
-    rw [taxa_quartetTree] at hyt
+    rw [quartetTree_taxa] at hyt
     simp only [mem_insert, mem_singleton] at hyt hyP
     clear hy
     rcases hx with rfl | rfl <;> revert y <;> decide

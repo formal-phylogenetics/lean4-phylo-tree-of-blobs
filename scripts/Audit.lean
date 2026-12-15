@@ -55,6 +55,7 @@ import all PhyloNetwork.External.MitchellAllmanRhodes2019.T3Density
 import all PhyloNetwork.External.MitchellAllmanRhodes2019.T3Limit
 import all PhyloNetwork.External.MitchellAllmanRhodes2019.T3Test
 import all PhyloNetwork.External.Rhodes2020.Theorem2
+import all PhyloNetwork.External.SolisLemus2016.Network
 import all PhyloNetwork.ForMathlib.Analysis.SpecialFunctions.EntropyExcess
 import all PhyloNetwork.ForMathlib.Analysis.SpecialFunctions.Erf
 import all PhyloNetwork.ForMathlib.Probability.GaussianPlane
@@ -65,6 +66,7 @@ import all PhyloNetwork.InducedSplits
 import all PhyloNetwork.Level1Blobs
 import all PhyloNetwork.Level1Blocks
 import all PhyloNetwork.Level1CF
+import all PhyloNetwork.NMSCChain.AtRoot
 import all PhyloNetwork.NMSCChain
 import all PhyloNetwork.Testing.Combining
 import all PhyloNetwork.Testing.Defs
@@ -105,12 +107,23 @@ import all Phylogenetics.Computation.FiveTaxa
 import all Phylogenetics.Computation.FourTaxa
 import all Phylogenetics.Computation.ThreeTaxa
 import all Phylogenetics.Computation.Toolkit
+import all Phylogenetics.ForMathlib.Algebra.BigOperators.List
 import all Phylogenetics.ForMathlib.Analysis.AnalyticZeroSet
 import all Phylogenetics.ForMathlib.Analysis.MatrixExponential
+import all Phylogenetics.ForMathlib.Analysis.SpecialFunctions.GibbsInequality
+import all Phylogenetics.ForMathlib.Combinatorics.SimpleGraph.DeleteEdges
+import all Phylogenetics.ForMathlib.Data.Fin.Basic
+import all Phylogenetics.ForMathlib.Data.Fin.VecNotation
+import all Phylogenetics.ForMathlib.Data.Finset.Basic
+import all Phylogenetics.ForMathlib.Data.Finset.Card
+import all Phylogenetics.ForMathlib.Data.Matrix.Mul
+import all Phylogenetics.ForMathlib.Data.Set.Card
+import all Phylogenetics.ForMathlib.Logic.Relation
 import all Phylogenetics.ForMathlib.MeasureTheory.CountablePiecewise
 import all Phylogenetics.ForMathlib.MeasureTheory.HaarPreimage
 import all Phylogenetics.ForMathlib.MeasureTheory.WithTop
 import all Phylogenetics.ForMathlib.Probability.Distributions.Exponential
+import all Phylogenetics.ForMathlib.Probability.Distributions.Gaussian
 import all Phylogenetics.ForMathlib.Probability.Independence.Pi
 import all Phylogenetics.ForMathlib.Probability.UniformOn
 import all Phylogenetics.Graph.Basic
@@ -141,6 +154,10 @@ import all Phylogenetics.MSC.Times.Basic
 import all Phylogenetics.MSC.Times.Defs
 import all Phylogenetics.MSC.Times.Marginal
 import all Phylogenetics.MSC.Times.Topology
+import all Phylogenetics.Models.Distribution
+import all Phylogenetics.Models.Pruning
+import all Phylogenetics.Models.SiteLaw
+import all Phylogenetics.Models.Substitution
 import all Phylogenetics.NMSC.Analytic
 import all Phylogenetics.NMSC.Basic
 import all Phylogenetics.NMSC.ChoiceMetric
@@ -211,9 +228,6 @@ import all Phylogenetics.Network.PendantCuts
 import all Phylogenetics.Network.Quartets
 import all Phylogenetics.Network.Semidirected
 import all Phylogenetics.Network.TreeOfBlobs
-import all Phylogenetics.Tree.Amalgamation.Cases
-import all Phylogenetics.Tree.Amalgamation.Conquer
-import all Phylogenetics.Tree.Amalgamation.Graph
 import all Phylogenetics.Tree.AstralDP
 import all Phylogenetics.Tree.Defs
 import all Phylogenetics.Tree.Detach
@@ -221,14 +235,19 @@ import all Phylogenetics.Tree.FourPoint
 import all Phylogenetics.Tree.GeneTree.AnchorNode
 import all Phylogenetics.Tree.GeneTree.Annotate
 import all Phylogenetics.Tree.GeneTree.Basic
+import all Phylogenetics.Tree.GeneTree.Quartets
 import all Phylogenetics.Tree.GeneTree.Timed
 import all Phylogenetics.Tree.GeneTree.TimedInduce
 import all Phylogenetics.Tree.GeneTree.TimedPaths
+import all Phylogenetics.Tree.GeneTree.Vertices
 import all Phylogenetics.Tree.Metric
+import all Phylogenetics.Tree.NNI
 import all Phylogenetics.Tree.NeighborJoining
+import all Phylogenetics.Tree.RobinsonFoulds
 import all Phylogenetics.Tree.Splice
 import all Phylogenetics.Tree.Splits
 import all Phylogenetics.Tree.SplitsEquivalence
+import all Phylogenetics.Tree.Star
 import all Phylogenetics.Tree.XTree
 
 /-!
@@ -255,7 +274,9 @@ meta def mainResults : List (String × Name) :=
    ("Attaching subtrees at a multifurcation gives an unrooted tree",
     ``Phylogenetics.attachSubtrees_isUnrootedTree),
    ("No anomalous quartets at rho = 1", ``Phylogenetics.RootedNetwork.nmscCF_lt_rho_one_of_displays),
-   ("The number of internal edges of a binary tree", ``TreeOfBlobs.card_internalSides)]
+   ("The quartet score by the resolved part and the parts at the multifurcations",
+    ``Phylogenetics.quartetSupport_eq_resolvedPart_add_sum_vertexPart),
+   ("The number of internal edges of a binary tree", ``TreeOfBlobs.card_edgeSides)]
 
 /-- Lean's standard axioms. -/
 meta def standardAxioms : List Name := [``propext, ``Classical.choice, ``Quot.sound]

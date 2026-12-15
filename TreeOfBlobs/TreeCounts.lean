@@ -3,6 +3,7 @@ module
 public import Phylogenetics.Hierarchy.Basic
 public import Phylogenetics.Tree.Splits
 public import Phylogenetics.Network.CutHierarchy
+public import Phylogenetics.Tree.RobinsonFoulds
 
 /-!
 # How many splits a tree has
@@ -12,7 +13,8 @@ Counts that the running times of TINNiK, TOB-QMC and ECToBlob use.
 * A hierarchy has one more cluster than the sum of the numbers of children (`sum_card_childClusters`), and
   as many singletons as taxa (`card_filter_not_two_le`), so a binary hierarchy has `2n - 1` clusters
   (`card_add_one_of_binary`) and an unrooted tree at most `2n - 3` sides (`card_le_of_isUnrootedTree`).
-* A binary tree on `n ≥ 3` taxa has `n - 3` internal edges (`card_internalSides`, `card_edgeSides`).
+* A binary tree on `n ≥ 3` taxa has `n - 3` internal edges (`card_edgeSides`), from the count of its
+  internal sides, the root library's `card_internalSides`.
 
 The declarations are in the namespace `TreeOfBlobs`. The end of the file gives them the names in the
 namespaces `TINNiK` and `TOBQMC` that the papers' repositories use: the theorems as deprecated aliases,
@@ -117,20 +119,10 @@ namespace TreeOfBlobs
 variable {V E X : Type*} [Fintype X] [DecidableEq X]
 
 /-- The sides of an unrooted tree are nonempty and proper. -/
+@[deprecated IsUnrootedTree.nonempty_of_mem +typeChanged (since := "2026-12-14")]
 theorem nonempty_of_mem_isUnrootedTree {B : Finset (Finset X)} (hB : IsUnrootedTree B)
-    {A : Finset X} (hA : A ∈ B) : A.Nonempty ∧ Aᶜ.Nonempty := by
-  obtain ⟨H, hH, rfl⟩ := hB
-  have key : ∀ C ∈ H.erase univ, C.Nonempty ∧ Cᶜ.Nonempty := by
-    intro C hC
-    obtain ⟨h1, h2⟩ := mem_erase.mp hC
-    refine ⟨hH.2.2.1 C h2, ?_⟩
-    rw [ne_empty_iff_nonempty.symm, Ne, compl_eq_empty_iff]
-    exact h1
-  rcases mem_union.mp hA with h | h
-  · exact key A h
-  · obtain ⟨C, hC, rfl⟩ := mem_image.mp h
-    obtain ⟨h1, h2⟩ := key C hC
-    exact ⟨h2, by rwa [compl_compl]⟩
+    {A : Finset X} (hA : A ∈ B) : A.Nonempty ∧ Aᶜ.Nonempty :=
+  ⟨hB.nonempty_of_mem hA, hB.nonempty_of_mem (hB.compl_mem hA)⟩
 
 section Edges
 
@@ -226,63 +218,7 @@ theorem card_of_isBinaryTree {T : Finset (Finset X)} (hT : IsBinaryTree T) (h2 :
   rw [hT]
   omega
 
-/-- **A binary tree has `n - 3` internal edges**, for `n ≥ 3`: `2 (n - 3)` sides. The `4 n - 6` sides of its splits
-have the pendant ones, `2 n` of them. -/
-theorem card_internalSides {T : Finset (Finset X)} (hT : IsBinaryTree T) (h3 : 3 ≤ Fintype.card X) :
-    (internalSides T).card + 6 = 2 * Fintype.card X := by
-  have hTu : IsUnrootedTree T := by
-    obtain ⟨H, hH, hu, -⟩ := hT
-    exact ⟨H, hH, hu⟩
-  have hcard := card_of_isBinaryTree hT (by omega)
-  have hsplit := card_filter_add_card_filter_not (s := T) (fun A : Finset X => 2 ≤ A.card ∧ 2 ≤ Aᶜ.card)
-  have hpend : (T.filter fun A : Finset X => ¬ (2 ≤ A.card ∧ 2 ≤ Aᶜ.card)) =
-      (univ.image fun x : X => ({x} : Finset X)) ∪ univ.image fun x : X => ({x} : Finset X)ᶜ := by
-    ext A
-    simp only [mem_filter, mem_union, mem_image, mem_univ, true_and]
-    constructor
-    · rintro ⟨hA, hsmall⟩
-      obtain ⟨hne, hne'⟩ := nonempty_of_mem_isUnrootedTree hTu hA
-      have h₁ := card_pos.mpr hne
-      have h₂ := card_pos.mpr hne'
-      by_cases hc : A.card = 1
-      · obtain ⟨x, rfl⟩ := card_eq_one.mp hc
-        exact Or.inl ⟨x, rfl⟩
-      · have hc' : Aᶜ.card = 1 := by
-          by_contra hc'
-          exact hsmall ⟨by omega, by omega⟩
-        obtain ⟨x, hx⟩ := card_eq_one.mp hc'
-        exact Or.inr ⟨x, by rw [← hx, compl_compl]⟩
-    · obtain ⟨H, hH, rfl, -⟩ := hT
-      have hsing : ∀ x : X, ({x} : Finset X) ≠ univ := by
-        intro x hx
-        have := congrArg card hx
-        rw [card_singleton, card_univ] at this
-        omega
-      have hmem : ∀ x : X, ({x} : Finset X) ∈ unroot H := fun x =>
-        mem_unroot.mpr (Or.inl ⟨hH.2.1 x, hsing x⟩)
-      rintro (⟨x, rfl⟩ | ⟨x, rfl⟩)
-      · refine ⟨hmem x, fun h => ?_⟩
-        have := h.1
-        rw [card_singleton] at this
-        omega
-      · refine ⟨compl_mem_unroot.mpr (hmem x), fun h => ?_⟩
-        have := h.2
-        rw [compl_compl, card_singleton] at this
-        omega
-  have hdis : Disjoint (univ.image fun x : X => ({x} : Finset X)) (univ.image fun x : X => ({x} : Finset X)ᶜ) := by
-    rw [disjoint_left]
-    intro A hA hA'
-    obtain ⟨x, -, rfl⟩ := mem_image.mp hA
-    obtain ⟨y, -, hy⟩ := mem_image.mp hA'
-    have := congrArg card hy
-    rw [card_compl, card_singleton, card_singleton] at this
-    omega
-  have hinj : Function.Injective fun x : X => ({x} : Finset X)ᶜ := fun a b h =>
-    singleton_injective (compl_injective h)
-  rw [hpend, card_union_of_disjoint hdis, card_image_of_injective _ singleton_injective,
-    card_image_of_injective _ hinj, card_univ] at hsplit
-  simp only [internalSides]
-  omega
+@[deprecated (since := "2026-12-14")] alias card_internalSides := Phylogenetics.card_internalSides
 
 /-- One side per internal edge: the side without the taxon `r`. -/
 def edgeSides (r : X) (T : Finset (Finset X)) : Finset (Finset X) := (internalSides T).filter fun A => r ∉ A
@@ -305,7 +241,7 @@ theorem card_edgeSides {T : Finset (Finset X)} (hT : IsBinaryTree T) (h3 : 3 ≤
       exact ⟨hTc C hC, by simpa using hr⟩
   have hsplit := card_filter_add_card_filter_not (s := internalSides T) (fun A : Finset X => r ∉ A)
   rw [himg, card_image_of_injective _ compl_injective] at hsplit
-  have hcard := card_internalSides hT h3
+  have hcard := Phylogenetics.card_internalSides hT h3
   simp only [edgeSides] at hsplit ⊢
   omega
 
@@ -329,11 +265,12 @@ end
 @[deprecated (since := "2026-11-25")] alias TINNiK.card_filter_two_le_add_one_le := TreeOfBlobs.card_filter_two_le_add_one_le
 @[deprecated (since := "2026-11-25")] alias TINNiK.card_add_one_le_of_isHierarchy := TreeOfBlobs.card_add_one_le_of_isHierarchy
 @[deprecated (since := "2026-11-25")] alias TINNiK.card_le_of_isUnrootedTree := TreeOfBlobs.card_le_of_isUnrootedTree
+set_option linter.deprecated false in
 @[deprecated (since := "2026-11-25")] alias TOBQMC.Level1.nonempty_of_mem_isUnrootedTree := TreeOfBlobs.nonempty_of_mem_isUnrootedTree
 @[deprecated (since := "2026-11-25")] alias TOBQMC.card_add_one_of_binary := TreeOfBlobs.card_add_one_of_binary
 @[deprecated (since := "2026-11-25")] alias TOBQMC.mem_childClusters_univ_iff := TreeOfBlobs.mem_childClusters_univ_iff
 @[deprecated (since := "2026-11-25")] alias TOBQMC.card_of_isBinaryTree := TreeOfBlobs.card_of_isBinaryTree
-@[deprecated (since := "2026-11-25")] alias TOBQMC.card_internalSides := TreeOfBlobs.card_internalSides
+@[deprecated (since := "2026-11-25")] alias TOBQMC.card_internalSides := Phylogenetics.card_internalSides
 @[deprecated (since := "2026-11-25")] alias TOBQMC.card_edgeSides := TreeOfBlobs.card_edgeSides
 @[deprecated (since := "2026-11-25")] alias TOBQMC.card_biUnion_edgeSides_le := TreeOfBlobs.card_biUnion_edgeSides_le
 

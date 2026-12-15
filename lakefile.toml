@@ -1,5 +1,5 @@
 name = "TreeOfBlobs"
-version = "0.3.1"
+version = "0.4.0"
 keywords = ["math", "phylogenetics"]
 description = "What only the formalizations of the tree-of-blobs papers share: their algorithms and standing assumptions, networks given by tables, lowest common ancestors, and the analysis only they use"
 defaultTargets = ["TreeOfBlobs"]
@@ -13,14 +13,14 @@ maxSynthPendingDepth = 3
 [[require]]
 name = "Phylogenetics"
 git = "https://github.com/formal-phylogenetics/lean4-phylogenetics"
-rev = "10b63503e039bd264af3d7a6f9b680b67d77fb00"
+rev = "20f36114cc17a2e4a40c12185693c7ceef19c1ce"
 
 # The hub above this one: what the papers on network estimation share, those on the tree of blobs
 # included.
 [[require]]
 name = "PhyloNetwork"
 git = "https://github.com/formal-phylogenetics/lean4-phylo-network"
-rev = "b50faaff58b25bb82738ceda317768bdbd857111"
+rev = "6aed3ba9d8bad383dbc1d65da8eb1ca54e4ef6aa"
 
 [[require]]
 name = "mathlib"

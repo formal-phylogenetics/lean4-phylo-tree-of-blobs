@@ -13,6 +13,8 @@ The tools that `src/ECToBlob/Section3.lean` and `src/TOBQMC/WQC.lean` share, on 
   leaves of a tree on the blocks; every such tree, and every splice, restricts back to the tree on the blocks.
 * `blockWeight`, `innerSum`, `prod_card_mul_sum_eq_sum_innerSum`, `innerSum_eq_quartetSupport_pullTree`: a
   sum over quartet trees in distinct blocks as a sum over representative tuples.
+* `resolvedPart`, `vertexPart`, `quartetSupport_eq_resolvedPart_add_sum_vertexPart`: the quartet score of
+  a tree, by the sets of four taxa that the tree of blobs resolves and by its multifurcations.
 * `map_eq_of_cutExchangeable`: by exchangeability, a weight of a quartet tree in distinct blocks does
   not depend on the representatives.
 -/
@@ -162,20 +164,6 @@ theorem mem_attachSubtrees {R : {B // B ∈ P} → Finset (Finset X)} {A : Finse
   rintro ⟨C, hC, rfl⟩
   rwa [compl_compl]
 
-private theorem compat_compl_left {A C : Finset X}
-    (h : A ⊆ C ∨ C ⊆ A ∨ Disjoint A C ∨ A ∪ C = univ) :
-    Aᶜ ⊆ C ∨ C ⊆ Aᶜ ∨ Disjoint Aᶜ C ∨ Aᶜ ∪ C = univ := by
-  rcases h with h | h | h | h
-  · refine Or.inr (Or.inr (Or.inr (eq_univ_iff_forall.2 fun y => ?_)))
-    by_cases hy : y ∈ A
-    · exact mem_union_right _ (h hy)
-    · exact mem_union_left _ (mem_compl.2 hy)
-  · exact Or.inr (Or.inr (Or.inl (disjoint_left.2 fun y hy hy' => mem_compl.1 hy (h hy'))))
-  · exact Or.inr (Or.inl fun y hy => mem_compl.2 (disjoint_right.1 h hy))
-  · refine Or.inl fun y hy => ?_
-    have : y ∈ A ∪ C := h ▸ mem_univ y
-    exact (mem_union.1 this).resolve_left (mem_compl.1 hy)
-
 variable {R : {B // B ∈ P} → Finset (Finset X)}
 
 /-- **Attaching rooted subtrees to a tree on the blocks gives a tree.** -/
@@ -248,14 +236,15 @@ theorem attachSubtrees_isUnrootedTree (hd : ∀ B ∈ P, ∀ C ∈ P, B ≠ C �
   · intro A hA C hC
     rcases hor hA with h | h <;> rcases hor hC with h' | h'
     · exact hbase h h'
-    · have := compat_compl_left (compatible_symm (hbase h h'))
+    · have := Compatible.compl_left (Compatible.symm (hbase h h'))
       rw [compl_compl] at this
-      exact compatible_symm this
-    · have := compat_compl_left (hbase h h')
-      rwa [compl_compl] at this
-    · have := compat_compl_left (compatible_symm (compat_compl_left (hbase h h')))
+      exact this.symm
+    · have := Compatible.compl_left (hbase h h')
+      rw [compl_compl] at this
+      exact this
+    · have := Compatible.compl_left (Compatible.symm (Compatible.compl_left (hbase h h')))
       rw [compl_compl, compl_compl] at this
-      exact compatible_symm this
+      exact this.symm
 
 /-- The tree `attachSubtrees P T₀ R` arises from `T₀` by attaching rooted subtrees at its leaves. -/
 theorem isBlockAttachment_attachSubtrees (hd : ∀ B ∈ P, ∀ C ∈ P, B ≠ C → Disjoint B C)
@@ -414,7 +403,8 @@ def innerSum (P : Finset (Finset X)) (w : QuartetTree X → ℝ) (T : Finset (Fi
 
 /-- A score over quartet trees in distinct blocks, multiplied by the number of representative tuples,
 is the sum of the inner sums over the tuples. A quartet tree occurs once for each choice of
-representatives of the blocks it does not use, which the block weights compensate. -/
+representatives of the blocks it does not use, which the block weights compensate. The score is
+`vertexPart P w T`. -/
 theorem prod_card_mul_sum_eq_sum_innerSum (hdisj : ∀ B ∈ P, ∀ C ∈ P, B ≠ C → Disjoint B C)
     (hcover : P.sup id = univ) (w : QuartetTree X → ℝ) (T : Finset (Finset X)) :
     (∏ B ∈ P, (B.card : ℝ)) * (∑ s, if InDistinctBlocks P s.taxa ∧ Displays T s then w s else 0) =
@@ -486,6 +476,56 @@ theorem innerSum_eq_quartetSupport_pullTree (hd : ∀ B ∈ P, ∀ C ∈ P, B �
   simp only [displays_pullTree_iff (hx.injective hd), blockWeight_map hd hx]
 
 end RepSum
+
+/-! ### The objective by the vertices of a tree -/
+
+section Parts
+
+/-- The part `f_R` of the quartet score of `T` from the sets of four taxa that the tree `TB` resolves
+(ECToBlob's (3.2), TOB-QMC's `QS^tree`). -/
+def resolvedPart (TB : Finset (Finset X)) (w : QuartetTree X → ℝ) (T : Finset (Finset X)) : ℝ :=
+  ∑ s, if (∃ r ∈ treesOn s.taxa, Displays TB r) ∧ Displays T s then w s else 0
+
+/-- The part `f_m` of the quartet score of `T` from the sets of four taxa in distinct blocks of `P`,
+around a vertex of a tree (ECToBlob's (3.2), TOB-QMC's `QS^v`). -/
+def vertexPart (P : Finset (Finset X)) (w : QuartetTree X → ℝ) (T : Finset (Finset X)) : ℝ :=
+  ∑ s, if InDistinctBlocks P s.taxa ∧ Displays T s then w s else 0
+
+/-- **The quartet score by the vertices of a tree**: the part from the sets of four taxa that the
+tree `TB` resolves, and the parts around its multifurcations, of which a set it does not resolve is
+around one (`existsUnique_center`). ECToBlob's Equation (3.2), and TOB-QMC's Equations (1) and (3)
+together. From lean4-ectoblob (`Ectoblob/Resolving/Theorem31.lean`, `resolvedPart`, `starPart`,
+`equation3_2`) and lean4-tob-qmc (`TobQmc/Refinement/WQC.lean`, `treePart`, `vertexPart`). -/
+theorem quartetSupport_eq_resolvedPart_add_sum_vertexPart {TB : Finset (Finset X)}
+    (hTB : IsUnrootedTree TB) (w : QuartetTree X → ℝ) (T : Finset (Finset X)) :
+    quartetSupport w T = resolvedPart TB w T + ∑ P ∈ multifurcations TB, vertexPart P w T := by
+  have hc : ∑ P ∈ multifurcations TB, vertexPart P w T =
+      ∑ s, ∑ P ∈ multifurcations TB, if InDistinctBlocks P s.taxa ∧ Displays T s then w s else 0 := by
+    simp only [vertexPart]
+    exact sum_comm
+  rw [hc, resolvedPart, ← sum_add_distrib]
+  refine sum_congr rfl fun s _ => ?_
+  by_cases hD : Displays T s
+  · by_cases hR : ∃ r ∈ treesOn s.taxa, Displays TB r
+    · have hzero : ∀ P ∈ multifurcations TB,
+          (if InDistinctBlocks P s.taxa ∧ Displays T s then w s else 0) = 0 := by
+        intro P hP
+        refine ite_eq_right fun h => ?_
+        obtain ⟨r, hr, hdr⟩ := hR
+        have hr' := mem_treesOn.1 hr
+        exact not_displays_of_inDistinctBlocks (mem_multifurcations.1 hP).1
+          (s := r) (hr' ▸ h.1) hdr
+      rw [sum_eq_zero hzero]
+      simp only [hD, hR, and_self, ↓reduceIte, add_zero]
+    · have hstar : ∀ r ∈ treesOn s.taxa, ¬ Displays TB r := fun r hr h => hR ⟨r, hr, h⟩
+      obtain ⟨P₀, ⟨hP₀, hI⟩, huniq⟩ := existsUnique_center hTB s.card_taxa hstar
+      rw [sum_eq_single_of_mem P₀ hP₀ fun P hP hne =>
+        ite_eq_right fun h => hne (huniq P ⟨hP, h.1⟩)]
+      simp only [hD, hR, hI, and_self, false_and, ↓reduceIte, zero_add]
+  · rw [sum_eq_zero fun P _ => ite_eq_right fun h => hD h.2]
+    simp only [hD, and_false, ↓reduceIte, add_zero]
+
+end Parts
 
 /-! ### Exchangeability across representatives -/
 

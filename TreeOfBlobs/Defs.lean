@@ -6,6 +6,7 @@ public import PhyloNetwork.Testing.Combining
 public import PhyloNetwork.Testing.Defs
 public import Phylogenetics.Tree.Metric
 public import Phylogenetics.Network.CutHierarchy
+public import Phylogenetics.ForMathlib.Data.Set.Card
 
 /-!
 # Definitions specific to ECToBlob, TOB-QMC and TINNiK
@@ -36,13 +37,7 @@ open scoped Classical
 
 namespace Phylogenetics
 
-/-- The number of elements with a property, as a `Set.ncard` or as the card of a filter. -/
-theorem ncard_setOf_eq_card_filter {α : Type*} [Fintype α] (p : α → Prop) [DecidablePred p] :
-    {a | p a}.ncard = (Finset.univ.filter p).card := by
-  rw [← Set.ncard_coe_finset]
-  congr 1
-  ext a
-  simp
+@[deprecated (since := "2026-12-14")] alias ncard_setOf_eq_card_filter := Set.ncard_setOf_eq_card_filter
 
 section ECToBlobAlgorithm
 

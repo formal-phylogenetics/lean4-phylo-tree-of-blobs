@@ -32,6 +32,7 @@ deprecated_module "use PhyloNetwork.InducedSplits" (since := "2026-11-24")
 @[deprecated (since := "2026-11-24")] alias ECToBlob.FalseEdge.pair_insert_comm := PhyloNetwork.pair_insert_comm
 @[deprecated (since := "2026-11-24")] alias ECToBlob.FalseEdge.quartetTree_mem := PhyloNetwork.quartetTree_mem
 @[deprecated (since := "2026-11-24")] alias ECToBlob.FalseEdge.rdom_of_hasCutSplitOn := PhyloNetwork.rdom_of_hasCutSplitOn
+set_option linter.deprecated false in
 @[deprecated (since := "2026-11-24")] alias ECToBlob.FalseEdge.taxa_quartetTree := PhyloNetwork.taxa_quartetTree
 @[deprecated (since := "2026-11-24")] alias TOBQMC.eq_of_splitOffAt := PhyloNetwork.eq_of_splitOffAt
 @[deprecated (since := "2026-11-24")] alias TOBQMC.subset_of_separatesOff_of_reachesOff := PhyloNetwork.subset_of_separatesOff_of_reachesOff
